@@ -71,9 +71,9 @@ export function AuthScreen() {
           <h2>Find the answer.<br />Read the source.</h2>
           <p>Ask questions across your private PDF library and see the passage behind each answer.</p>
           <div className="example-card">
-            <div className="example-document"><FileText size={16} /> Travel policy.pdf <span>Page 4</span></div>
+            <div className="example-document"><FileText size={16} /> Travel policy.pdf</div>
             <p className="example-question">How long do I have to submit an expense?</p>
-            <p>Submit expenses within 30 days of returning from your trip. <span className="example-marker">1</span></p>
+            <p>Submit expenses within 30 days of returning from your trip. <span className="example-marker">Page 4</span></p>
           </div>
         </div>
       </aside>

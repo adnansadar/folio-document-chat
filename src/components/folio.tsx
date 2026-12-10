@@ -103,13 +103,12 @@ function AnswerBody({ answer, open, selected }: {
           {claim.citationIds.map((id) => {
             const citation = answer.citations.find((item) => item.id === id);
             if (!citation) return null;
-            const number = answer.citations.indexOf(citation) + 1;
             const active = selected?.versionId === citation.versionId
               && selected.page === citation.page && selected.excerpt === citation.excerpt;
             return (
               <button type="button" key={id} className={"citation " + (active ? "selected" : "")}
-                aria-label={"Source " + number + ": " + citation.filename + ", page " + citation.page}
-                aria-pressed={active} onClick={(event) => open(citation, event.currentTarget)}>{number}</button>
+                aria-label={"Open " + citation.filename + ", page " + citation.page} title={citation.filename}
+                aria-pressed={active} onClick={(event) => open(citation, event.currentTarget)}>Page {citation.page}</button>
             );
           })}
         </p>

@@ -3,6 +3,7 @@ import { db, transaction } from "./db";
 import { AppError } from "./errors";
 import { bumpUsage } from "./library";
 import { embed, answerQuestion } from "./model";
+import { requestedPage } from "./page-reference";
 
 type EvidenceRow = {
   version_id: string;
@@ -27,6 +28,7 @@ export async function ask(owner: string, question: string): Promise<{ revision: 
     await bumpUsage(client, "chat:" + owner, 1, 20);
   });
 
+  const page = requestedPage(question);
   const [vector] = await embed([question]);
   const { rows } = await db.query<EvidenceRow>(`
     WITH query AS (
@@ -40,6 +42,11 @@ export async function ask(owner: string, question: string): Promise<{ revision: 
       JOIN passages p ON p.version_id = v.id
       CROSS JOIN query
       WHERE d.owner_id = $1
+        AND ($4::integer IS NULL OR p.page = $4)
+        AND ($5::text IS NULL OR strpos(
+          ' ' || trim(regexp_replace(lower(v.filename), '[^[:alnum:]]+', ' ', 'g')) || ' ',
+          ' ' || $5 || ' '
+        ) > 0)
     ), ranked AS (
       SELECT *,
         row_number() OVER (ORDER BY similarity DESC NULLS LAST, version_id, ordinal) AS vector_rank,
@@ -48,12 +55,12 @@ export async function ask(owner: string, question: string): Promise<{ revision: 
     )
     SELECT version_id, filename, page, content
     FROM ranked
-    WHERE similarity >= 0.2 OR term_score > 0
-    ORDER BY (CASE WHEN similarity >= 0.2 THEN 1.0 / (20 + vector_rank) ELSE 0 END)
+    WHERE $4::integer IS NOT NULL OR similarity >= 0.2 OR term_score > 0
+    ORDER BY (CASE WHEN $4::integer IS NOT NULL OR similarity >= 0.2 THEN 1.0 / (20 + vector_rank) ELSE 0 END)
       + (CASE WHEN term_score > 0 THEN 1.0 / (20 + text_rank) ELSE 0 END) DESC,
       version_id, ordinal
     LIMIT 8
-  `, [owner, question, JSON.stringify(vector)]);
+  `, [owner, question, JSON.stringify(vector), page?.page ?? null, page?.filenameHint ?? null]);
 
   const evidence: Citation[] = rows.map((row, index) => ({
     id: String(index + 1),

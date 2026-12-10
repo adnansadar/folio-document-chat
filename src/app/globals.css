@@ -64,7 +64,6 @@ button:focus-visible, :where(input, textarea, a):focus-visible { outline: 2px so
 .feature-inner > p { margin-top: 20px; max-width: 360px; color: #e5ebff; font-size: clamp(16px, 1.7vw, 19px); }
 .example-card { margin-top: 35px; padding: 18px 20px; border: 1px solid #ffffff38; border-radius: 15px; color: #ebf0ff; background: #ffffff17; box-shadow: 0 14px 45px #10277444; }
 .example-document { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #ffffff36; font-size: 13px; font-weight: 650; }
-.example-document span { margin-left: auto; color: #e8eeff; }
 .example-question { font-weight: 750; color: white; margin-top: 14px; }
 .example-card > p:last-child { margin-top: 5px; font-size: 14px; }
 .example-marker { display: inline-grid; place-items: center; margin-left: 3px; padding-inline: 6px; border-radius: 5px; background: #ffffff35; color: white; font-size: 11px; font-weight: 750; }
@@ -125,7 +124,7 @@ button:focus-visible, :where(input, textarea, a):focus-visible { outline: 2px so
 .failed-answer { color: #8e2b2b; background: #fff6f6; border-color: #f4d6d6; }
 .failed-answer > button { margin-top: 5px; }
 .thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.citation { display: inline-grid; place-items: center; vertical-align: baseline; min-width: 23px; min-height: 22px; margin: 0 0 0 5px; padding: 0 4px; border: 1px solid #c6d5ff; border-radius: 6px; background: #e9efff; color: #183ba9; font-size: 12px; line-height: 1; font-weight: 800; }
+.citation { display: inline-grid; place-items: center; vertical-align: baseline; min-height: 22px; margin: 0 0 0 5px; padding: 0 6px; border: 1px solid #c6d5ff; border-radius: 6px; background: #e9efff; color: #183ba9; font-size: 12px; line-height: 1; font-weight: 800; white-space: nowrap; }
 .citation:hover, .citation.selected { background: var(--blue); color: white; border-color: var(--blue); }
 .composer-area { width: min(100%, 870px); margin: 0 auto; padding: 10px 25px 13px; }
 .composer { display: flex; align-items: flex-end; gap: 9px; padding: 8px; border: 1px solid #cdd9ec; border-radius: 14px; background: white; box-shadow: 0 3px 14px #1f38640c; }
