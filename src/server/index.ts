@@ -1,5 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
+import { mkdtemp, open, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import express, { type Request, type Response } from "express";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import multer from "multer";
@@ -11,9 +16,10 @@ import { config } from "./config";
 import { db } from "./db";
 import { AppError } from "./errors";
 import { getLibrary, queuePdf, removeDocument } from "./library";
+import { PDF_PART_BYTES, withPdf } from "./pdf-storage";
 import { prepareDatabase } from "./schema";
 import { startWorker } from "./worker";
-import { MAX_PDF_BYTES, MAX_QUESTION_LENGTH } from "../shared/contracts";
+import { MAX_PDF_BYTES, MAX_PDF_SIZE_MB, MAX_QUESTION_LENGTH } from "../shared/contracts";
 
 const app = express();
 const dev = config.NODE_ENV !== "production";
@@ -21,10 +27,13 @@ const frontend = next({ dev, hostname: config.HOST, port: config.PORT, webpack: 
 const pdfWorker = fileURLToPath(import.meta.resolve("pdfjs-dist/build/pdf.worker.min.mjs"));
 const uuid = z.uuid();
 const question = z.object({ question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH) });
+const uploadDirectory = await mkdtemp(join(tmpdir(), "folio-upload-"));
 const multipart = multer({
-  limits: { fileSize: MAX_PDF_BYTES, files: 1, fields: 0, parts: 2 },
+  dest: uploadDirectory,
+  // Busboy signals its limit as soon as the file reaches this byte count.
+  limits: { fileSize: MAX_PDF_BYTES + 1, files: 1, fields: 0, parts: 2 },
 }).single("file");
-let activeUploads = 0;
+let uploadInProgress = false;
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
@@ -62,26 +71,46 @@ api.get("/library", async (_req, res) => {
 });
 
 async function receiveUpload(req: Request, res: Response, replacing?: string) {
-  if (activeUploads >= 4) {
-    throw new AppError(429, "uploads_busy", "Several uploads are in progress. Try again in a moment.");
+  if (uploadInProgress) {
+    throw new AppError(429, "uploads_busy", "Another upload is in progress. Try again in a moment.");
   }
 
-  activeUploads++;
+  uploadInProgress = true;
   try {
     await new Promise<void>((resolve, reject) => {
       multipart(req, res, (error) => error ? reject(error) : resolve());
     });
 
     const file = req.file;
-    if (!file || !file.buffer.subarray(0, 1_024).includes(Buffer.from("%PDF-"))) {
-      throw new AppError(400, "invalid_pdf", "Choose a valid PDF file.");
+    if (file && file.size > MAX_PDF_BYTES) {
+      throw new AppError(413, "LIMIT_FILE_SIZE", `This PDF exceeds the ${MAX_PDF_SIZE_MB} MB limit.`);
     }
+    if (!file) throw new AppError(400, "invalid_pdf", "Choose a valid PDF file.");
 
-    const filename = file.originalname.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 180) || "Document.pdf";
-    const id = await queuePdf(res.locals.owner, filename, file.buffer, replacing);
-    res.status(202).json({ id });
+    const handle = await open(file.path, "r");
+    try {
+      const prefix = Buffer.alloc(1_024);
+      const { bytesRead } = await handle.read(prefix, 0, prefix.length, 0);
+      if (!prefix.subarray(0, bytesRead).includes(Buffer.from("%PDF-"))) {
+        throw new AppError(400, "invalid_pdf", "Choose a valid PDF file.");
+      }
+
+      const filename = file.originalname.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 180) || "Document.pdf";
+      const chunks = handle.createReadStream({ start: 0, autoClose: false, highWaterMark: PDF_PART_BYTES });
+      try {
+        const id = await queuePdf(res.locals.owner, filename, chunks, replacing);
+        res.status(202).json({ id });
+      } finally {
+        chunks.destroy();
+      }
+    } finally {
+      await handle.close();
+    }
   } finally {
-    activeUploads--;
+    if (req.file?.path) await rm(req.file.path, { force: true }).catch(() => {
+      console.error("Could not remove a temporary upload.");
+    });
+    uploadInProgress = false;
   }
 }
 
@@ -100,13 +129,12 @@ api.delete("/documents/:id", async (req, res) => {
 api.get("/sources/:versionId", async (req, res) => {
   const id = uuid.safeParse(req.params.versionId);
   if (!id.success) throw new AppError(404, "not_found", "Source not found.");
-  const { rows } = await db.query<{ pdf: Buffer }>(`
-    SELECT v.pdf FROM documents d JOIN document_versions v ON v.id = d.active_version_id
-    WHERE d.owner_id = $1 AND v.id = $2 AND v.status = 'ready'
-  `, [res.locals.owner, id.data]);
-  if (!rows.length) throw new AppError(404, "not_found", "This source is no longer available.");
-
-  res.type("application/pdf").set("Content-Disposition", "inline").send(rows[0].pdf);
+  const served = await withPdf(res.locals.owner, id.data, null, async (size, parts) => {
+    res.type("application/pdf").set({ "Content-Disposition": "inline", "Content-Length": String(size) });
+    await pipeline(Readable.from(parts), res);
+    return true;
+  });
+  if (!served) throw new AppError(404, "not_found", "This source is no longer available.");
 });
 
 api.post("/chat", async (req, res) => {
@@ -140,7 +168,7 @@ const handleError: express.ErrorRequestHandler = (error: unknown, _req, res, nex
     const tooLarge = error.code === "LIMIT_FILE_SIZE";
     res.status(tooLarge ? 413 : 400).json({
       code: error.code,
-      error: tooLarge ? "This PDF exceeds the 10 MB limit." : "Upload a single PDF file.",
+      error: tooLarge ? `This PDF exceeds the ${MAX_PDF_SIZE_MB} MB limit.` : "Upload a single PDF file.",
     });
     return;
   }
@@ -171,6 +199,7 @@ async function shutdown() {
   server.close();
   await stopWorker();
   await db.end();
+  await rm(uploadDirectory, { recursive: true, force: true });
   process.exit(0);
 }
 process.once("SIGTERM", () => void shutdown());

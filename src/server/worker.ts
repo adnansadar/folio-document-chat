@@ -2,13 +2,15 @@ import { randomUUID } from "node:crypto";
 import { db, transaction } from "./db";
 import { UnreadablePdf } from "./errors";
 import { embed } from "./model";
+import { readPdf } from "./pdf-storage";
 import { extractPdf, type Passage } from "./pdf";
+
+const EMBEDDING_BATCH_SIZE = 32;
 
 type Job = {
   id: string;
   document_id: string;
   owner_id: string;
-  pdf: Buffer;
   attempts: number;
   claim_token: string;
 };
@@ -25,7 +27,7 @@ async function claimJob(): Promise<Job | undefined> {
           available_at = now() + interval '3 minutes'
     FROM job, documents d
     WHERE v.id = job.id AND d.id = v.document_id
-    RETURNING v.id, v.document_id, v.pdf, v.attempts, v.claim_token, d.owner_id
+    RETURNING v.id, v.document_id, v.attempts, v.claim_token, d.owner_id
   `, [randomUUID()]);
 
   return rows[0];
@@ -50,12 +52,17 @@ async function finalizeJob(job: Job, pages: number, passages: Passage[], vectors
     `, [job.document_id, job.id, job.claim_token]);
     if (!locked.rowCount) return;
 
-    await client.query(`
-      INSERT INTO passages(version_id, ordinal, page, content, embedding)
-      SELECT $1, ordinal::integer, page, content, embedding::vector
-      FROM unnest($2::integer[], $3::text[], $4::text[])
-           WITH ORDINALITY AS batch(page, content, embedding, ordinal)
-    `, [job.id, passages.map((item) => item.page), passages.map((item) => item.content), vectors.map((v) => JSON.stringify(v))]);
+    for (let start = 0; start < passages.length; start += EMBEDDING_BATCH_SIZE) {
+      const batch = passages.slice(start, start + EMBEDDING_BATCH_SIZE);
+      const embeddings = vectors.slice(start, start + EMBEDDING_BATCH_SIZE);
+      await client.query(`
+        INSERT INTO passages(version_id, ordinal, page, content, embedding)
+        SELECT $1, ($2::integer + ordinal)::integer, page, content, embedding::vector
+        FROM unnest($3::integer[], $4::text[], $5::text[])
+             WITH ORDINALITY AS batch(page, content, embedding, ordinal)
+      `, [job.id, start, batch.map((item) => item.page), batch.map((item) => item.content),
+        embeddings.map((vector) => JSON.stringify(vector))]);
+    }
     await client.query(`
       UPDATE document_versions SET status = 'ready', page_count = $2, claim_token = NULL WHERE id = $1
     `, [job.id, pages]);
@@ -79,11 +86,14 @@ async function processJob(job: Job) {
       return;
     }
 
-    const { pages, passages } = await extractPdf(job.pdf);
+    const extracted = await readPdf(job.owner_id, job.id, job.claim_token)
+      .then((pdf) => pdf ? extractPdf(pdf) : undefined);
+    if (!extracted) return;
+    const { pages, passages } = extracted;
     const vectors: number[][] = [];
-    for (let start = 0; start < passages.length; start += 32) {
+    for (let start = 0; start < passages.length; start += EMBEDDING_BATCH_SIZE) {
       if (!await renew(job)) return;
-      const batch = passages.slice(start, start + 32);
+      const batch = passages.slice(start, start + EMBEDDING_BATCH_SIZE);
       vectors.push(...await embed(batch.map((passage) => passage.content)));
     }
     await finalizeJob(job, pages, passages, vectors);

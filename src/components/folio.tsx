@@ -5,7 +5,10 @@ import {
   ArrowRight, ArrowUp, BookOpen, Check, CircleAlert, FileText, LibraryBig, LoaderCircle,
   LogOut, MessageSquare, RotateCcw, Trash2, Upload, X,
 } from "lucide-react";
-import { MAX_PDF_BYTES, MAX_QUESTION_LENGTH, type Answer, type Citation, type Library, type LibraryDocument } from "../shared/contracts";
+import {
+  MAX_PDF_BYTES, MAX_PDF_PAGES, MAX_PDF_SIZE_MB, MAX_QUESTION_LENGTH,
+  type Answer, type Citation, type Library, type LibraryDocument,
+} from "../shared/contracts";
 import { AuthScreen, authClient, Brand } from "./auth-screen";
 import { SourcePane } from "./pdf-source";
 
@@ -211,7 +214,7 @@ function Workspace({ name, email }: { name: string; email: string }) {
       return;
     }
     if (file.size > MAX_PDF_BYTES) {
-      setUploadError("This PDF exceeds the 10 MB limit.");
+      setUploadError(`This PDF exceeds the ${MAX_PDF_SIZE_MB} MB limit.`);
       return;
     }
     const payload = new FormData();
@@ -338,7 +341,7 @@ function Workspace({ name, email }: { name: string; email: string }) {
             {uploading ? <LoaderCircle size={17} className="spin" /> : <Upload size={17} />}
             {uploading ? "Uploading…" : "Upload PDF"}
           </button>
-          <p className="file-help">Up to 10 MB and 200 pages per PDF. Extracted text is processed by OpenAI.</p>
+          <p className="file-help">Up to {MAX_PDF_SIZE_MB} MB and {MAX_PDF_PAGES} pages per PDF. Extracted text is processed by OpenAI.</p>
           {libraryError && (
             <div className="inline-error" role="alert">{libraryError} <button className="text-button" onClick={() => void refresh(true)}>Retry</button></div>
           )}

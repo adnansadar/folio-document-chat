@@ -2,6 +2,8 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { MAX_PDF_PAGES } from "../shared/contracts";
 import { UnreadablePdf } from "./errors";
 
+const MAX_PASSAGES = MAX_PDF_PAGES * 5;
+
 type TextItem = {
   str: string;
   dir: string;
@@ -71,7 +73,7 @@ export function pagePassages(page: number, lines: string[]): Passage[] {
 
 export async function extractPdf(bytes: Buffer): Promise<{ pages: number; passages: Passage[] }> {
   const task = getDocument({
-    data: new Uint8Array(bytes),
+    data: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
     disableFontFace: true,
     useSystemFonts: false,
     stopAtErrors: true,
@@ -81,7 +83,7 @@ export async function extractPdf(bytes: Buffer): Promise<{ pages: number; passag
   try {
     const pdf = await task.promise;
     if (pdf.numPages > MAX_PDF_PAGES) {
-      throw new UnreadablePdf("This PDF exceeds the 200-page limit.");
+      throw new UnreadablePdf(`This PDF exceeds the ${MAX_PDF_PAGES}-page limit.`);
     }
 
     const passages: Passage[] = [];
@@ -93,7 +95,7 @@ export async function extractPdf(bytes: Buffer): Promise<{ pages: number; passag
         if (lines.some((line) => /[\p{L}\p{N}]/u.test(line))) {
           passages.push(...pagePassages(number, lines));
         }
-        if (passages.length > 1_000) {
+        if (passages.length > MAX_PASSAGES) {
           throw new UnreadablePdf("This PDF has too much extractable text. Try a shorter section.");
         }
       } finally {

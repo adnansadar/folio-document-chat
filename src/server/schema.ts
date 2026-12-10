@@ -38,6 +38,13 @@ CREATE INDEX IF NOT EXISTS document_versions_document_idx ON document_versions(d
 CREATE INDEX IF NOT EXISTS document_versions_work_idx ON document_versions(available_at)
   WHERE status IN ('queued', 'processing');
 
+CREATE TABLE IF NOT EXISTS pdf_parts (
+  version_id uuid NOT NULL REFERENCES document_versions(id) ON DELETE CASCADE,
+  ordinal integer NOT NULL,
+  bytes bytea NOT NULL,
+  PRIMARY KEY (version_id, ordinal)
+);
+
 CREATE TABLE IF NOT EXISTS passages (
   version_id uuid NOT NULL REFERENCES document_versions(id) ON DELETE CASCADE,
   ordinal integer NOT NULL,

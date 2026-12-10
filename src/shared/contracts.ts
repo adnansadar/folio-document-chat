@@ -1,5 +1,6 @@
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
-export const MAX_PDF_PAGES = 200;
+export const MAX_PDF_SIZE_MB = 50;
+export const MAX_PDF_BYTES = MAX_PDF_SIZE_MB * 1024 * 1024;
+export const MAX_PDF_PAGES = 500;
 export const MAX_DOCUMENTS = 5;
 export const MAX_QUESTION_LENGTH = 1_000;
 

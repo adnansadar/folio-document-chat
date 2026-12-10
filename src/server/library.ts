@@ -4,6 +4,7 @@ import type { Library, LibraryDocument } from "../shared/contracts";
 import { MAX_DOCUMENTS } from "../shared/contracts";
 import { db, transaction } from "./db";
 import { AppError } from "./errors";
+import { storePdf } from "./pdf-storage";
 
 type DatabaseStatus = "queued" | "processing" | "ready" | "failed";
 type LibraryRow = {
@@ -72,7 +73,7 @@ export async function bumpUsage(client: PoolClient, key: string, hours: number, 
   }
 }
 
-export async function queuePdf(owner: string, filename: string, pdf: Buffer, replace?: string) {
+export async function queuePdf(owner: string, filename: string, chunks: AsyncIterable<Buffer>, replace?: string) {
   return transaction(async (client) => {
     await client.query("INSERT INTO libraries(owner_id) VALUES ($1) ON CONFLICT DO NOTHING", [owner]);
     await client.query("SELECT 1 FROM libraries WHERE owner_id = $1 FOR UPDATE", [owner]);
@@ -102,9 +103,11 @@ export async function queuePdf(owner: string, filename: string, pdf: Buffer, rep
 
     await bumpUsage(client, "uploads:global", 24, 30);
     await bumpUsage(client, "uploads:" + owner, 24, 12);
+    const versionId = randomUUID();
     await client.query(`
-      INSERT INTO document_versions(id, document_id, filename, pdf) VALUES ($1, $2, $3, $4)
-    `, [randomUUID(), documentId, filename, pdf]);
+      INSERT INTO document_versions(id, document_id, filename, pdf) VALUES ($1, $2, $3, ''::bytea)
+    `, [versionId, documentId, filename]);
+    await storePdf(client, versionId, chunks);
     return documentId;
   });
 }
