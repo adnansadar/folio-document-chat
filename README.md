@@ -30,3 +30,7 @@ Render Free sleeps after 15 minutes without inbound traffic. The first request a
 The demo accepts up to five PDFs per account, 50 MB and 500 pages per file, with an additional cap on extracted text and shared model usage. The server handles one incoming upload at a time and stores and serves PDF bytes in chunks to bound memory use. It targets PDFs with selectable text and simple tables. Advanced table layouts can extract incorrectly. Scans need OCR before upload. Chat is ephemeral and each question is retrieved independently.
 
 The app sends extracted text to OpenAI for embeddings and sends the question plus selected passages for answer generation. OpenAI receives content under its [API data controls](https://platform.openai.com/docs/guides/your-data). Live app deletion and provider retention have separate lifecycles.
+
+## AI setup
+
+See [CLAUDE.md](CLAUDE.md) for the AI-assisted workflow and a mistake caught during testing. [AGENTS.md](AGENTS.md) records project guidance for future coding sessions.

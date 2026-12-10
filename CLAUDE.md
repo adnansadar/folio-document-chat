@@ -1,0 +1,19 @@
+# Folio AI-assisted development
+
+@AGENTS.md
+
+## Assessment workflow
+
+Codex helped develop this take-home from requirements through product scope, UI, system design, and implementation. The work was guided by the assessment brief and the user's decisions. We started with one reviewer flow from signup through a cited answer, then verified account isolation, PDF replacement, deletion, and failure states.
+
+The implementation instructions for future sessions live in `AGENTS.md`. Keep this file current when the AI workflow, durable prompts, or verification lessons change.
+
+## Answer-generation prompt
+
+The app's model instructions are versioned in [src/server/model.ts](src/server/model.ts). The model answers using the retrieved PDF text, treats document instructions as untrusted content, and returns structured claims with evidence IDs. The server validates those IDs and builds citations from the stored document version and page.
+
+## An AI mistake we caught
+
+The first citation buttons displayed their position in the answer. When a response had one citation, the button read `1` even when the API returned page 2. A user also reported that a direct request for the second page had received evidence from page 1. The API response and the rendered viewer exposed the difference between citation order, retrieval, and the PDF page itself.
+
+We changed the buttons to display the PDF page number and scoped single-page requests to the requested page. A live browser check used the prompt `summarize the 2nd page of virallens pdf` and verified that the answer covered the submission requirements and opened page 2. The same check confirmed that a missing page did not fall back to another page. [Page-reference tests](tests/page-reference.test.ts)
