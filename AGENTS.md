@@ -8,6 +8,7 @@ Folio is the ViralLens take-home app for chatting with private PDFs. It uses Typ
 - Run `npm run typecheck` and `npm test` for code changes. Run `npm run build` for changes that affect the frontend or production startup. Exercise upload, chat, and citation navigation with a synthetic PDF when changing that flow.
 - Keep `npm run local` usable from Windows and Unix shells. Exercise the full command when changing its build or startup steps.
 - Keep credentials in the ignored `.env` file or a deployment secret store. Use `.env.example` to document settings. Use synthetic or public test files for checks that send content to a live model.
+- After a hosted deployment, verify `/health` and use the public reviewer URL to check signup, upload, a grounded answer, and the actual citation page. Use a separate test account for isolation checks and remove the synthetic files afterwards.
 
 ## Preserve these behaviors
 

@@ -2,6 +2,12 @@
 
 Private PDF chat with answers linked to the document version and page that supports them. Built with TypeScript, Next.js, Tailwind CSS, Express, PostgreSQL with pgvector, and the OpenAI API.
 
+## Reviewer demo
+
+Open [Folio on Render](https://folio-documents.onrender.com/), create an account, and upload a PDF with selectable text. When the PDF shows **Ready**, ask a question and select its page citation to open the supporting passage and PDF page. The first visit after inactivity can take about a minute while the free instance wakes up.
+
+The hosted smoke test used live OpenAI and synthetic PDFs. It covered signup, account isolation, a cited answer, replacement, deletion, an explicit page 2 question, and a 45.2 MiB, 450-page upload with a citation that opened page 437. After a confirmed spin-down, Folio reopened in about 40 seconds, reloaded the library, and answered the same page 437 question.
+
 ## Run locally
 
 You’ll need Node 22.21+ and Docker with Compose.
@@ -35,7 +41,7 @@ The app sends extracted text to OpenAI for embeddings and sends the question plu
 
 - Page-bounded retrieval gives reviewers a source they can inspect. It can miss evidence split across pages or buried in a complex table. A valid citation confirms where the passage came from. Review the passage before relying on the claim.
 - This version focuses on selectable-text PDFs. OCR, other formats, and library sharing would add parsing and permissions work. Chat is ephemeral to keep the demo focused on the current library and avoid retaining past conversations.
-- Render Free can restart or run out of memory on large PDFs. An earlier local regression run peaked at about 516 MiB. Validate large-file indexing on the hosted instance before relying on the advertised maximum. A single worker and the shared model quota also constrain concurrent reviews.
+- Render Free can restart or run out of memory on large PDFs. The hosted large-file check passed for its test document, and an earlier local regression run peaked at about 516 MiB. Peak hosted memory remains unmeasured. The viewer downloads the full PDF before rendering a page, so large source previews can take longer. A single worker and the shared model quota also constrain concurrent reviews.
 
 ## AI setup
 
