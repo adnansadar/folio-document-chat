@@ -196,8 +196,8 @@ server.listen(config.PORT, config.HOST, () => {
 
 const stopWorker = startWorker();
 async function shutdown() {
-  server.close();
-  await stopWorker();
+  const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+  await Promise.all([closed, stopWorker()]);
   await db.end();
   await rm(uploadDirectory, { recursive: true, force: true });
   process.exit(0);

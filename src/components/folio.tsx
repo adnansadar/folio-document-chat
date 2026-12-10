@@ -11,19 +11,7 @@ import {
 } from "../shared/contracts";
 import { AuthScreen, authClient, Brand } from "./auth-screen";
 import { SourcePane } from "./pdf-source";
-
-class RequestError extends Error {
-  constructor(public code: string, message: string) {
-    super(message);
-  }
-}
-
-async function api<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, options);
-  const body = await response.json();
-  if (!response.ok) throw new RequestError(body.code, body.error ?? "Something went wrong. Try again.");
-  return body as T;
-}
+import { api, RequestError } from "./api-client";
 
 type Turn = { id: string; question: string; answer?: Answer; error?: string };
 
@@ -223,7 +211,8 @@ function Workspace({ name, email }: { name: string; email: string }) {
     if (window.matchMedia("(max-width: 660px)").matches) setMobileLibrary(true);
     setUploading(true);
     try {
-      await api(path, { method: "POST", body: payload });
+      await api(path, { method: "POST", body: payload },
+        "Could not confirm the upload. Check your library before trying again.");
       await refresh(true);
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "Could not upload the PDF.");
