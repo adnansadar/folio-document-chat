@@ -4,11 +4,13 @@ Private PDF chat with answers linked to the document version and page that suppo
 
 ## Run locally
 
+You’ll need Node 22.21+ and Docker with Compose.
+
 1. Copy `.env.example` to `.env`.
 2. Set `BETTER_AUTH_SECRET` to the output of `openssl rand -hex 32` and set `OPENAI_API_KEY`. Keep both values in `.env`.
-3. Run `docker compose up --build`. Open [http://localhost:3000](http://localhost:3000) and create an account.
+3. Run `npm run local`. Open [http://localhost:3000](http://localhost:3000) and create an account.
 
-To develop with Node 22.21+ instead, run `docker compose up -d db`, `npm ci`, and `npm run dev`. The app initializes its schema on startup. Run `npm run typecheck` and `npm test` for local checks.
+For development with hot reload, run `docker compose up -d db`, `npm ci`, and `npm run dev`. The app initializes its schema on startup. Run `npm run typecheck` and `npm test` for local checks.
 
 ## Deploy to Render
 

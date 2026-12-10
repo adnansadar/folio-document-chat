@@ -217,7 +217,7 @@ function Workspace({ name, email }: { name: string; email: string }) {
     const payload = new FormData();
     payload.set("file", file);
     const path = replacement.current ? "/api/documents/" + replacement.current + "/replacement" : "/api/documents";
-    setMobileLibrary(true);
+    if (window.matchMedia("(max-width: 660px)").matches) setMobileLibrary(true);
     setUploading(true);
     try {
       await api(path, { method: "POST", body: payload });
@@ -380,6 +380,7 @@ function Workspace({ name, email }: { name: string; email: string }) {
                     <div className="user-bubble">{turn.question}</div>
                     {turn.answer && <AnswerBody answer={turn.answer} selected={source} open={(citation, button) => {
                       sourceButton.current = button;
+                      setMobileLibrary(false);
                       setSource(citation);
                     }} />}
                     {turn.error && (

@@ -11,7 +11,8 @@
     "build": "next build --webpack",
     "start": "NODE_ENV=production node --env-file-if-exists=.env --import tsx src/server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "local": "docker compose up -d --wait db && npm ci --include=dev && npm run build && npm start"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
