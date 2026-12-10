@@ -7,7 +7,7 @@ Private PDF chat with answers linked to the document version and page that suppo
 You’ll need Node 22.21+ and Docker with Compose.
 
 1. Copy `.env.example` to `.env`.
-2. Set `BETTER_AUTH_SECRET` to the output of `openssl rand -hex 32` and set `OPENAI_API_KEY`. Keep both values in `.env`.
+2. Set `BETTER_AUTH_SECRET` to the output of `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and set `OPENAI_API_KEY`. Keep both values in `.env`.
 3. Run `npm run local`. Open [http://localhost:3000](http://localhost:3000) and create an account.
 
 For development with hot reload, run `docker compose up -d db`, `npm ci`, and `npm run dev`. The app initializes its schema on startup. Run `npm run typecheck` and `npm test` for local checks.
@@ -30,6 +30,12 @@ Render Free sleeps after 15 minutes without inbound traffic. The first request a
 The demo accepts up to five PDFs per account, 50 MB and 500 pages per file, with an additional cap on extracted text and shared model usage. The server handles one incoming upload at a time and stores and serves PDF bytes in chunks to bound memory use. It targets PDFs with selectable text and simple tables. Advanced table layouts can extract incorrectly. Scans need OCR before upload. Chat is ephemeral and each question is retrieved independently.
 
 The app sends extracted text to OpenAI for embeddings and sends the question plus selected passages for answer generation. OpenAI receives content under its [API data controls](https://platform.openai.com/docs/guides/your-data). Live app deletion and provider retention have separate lifecycles.
+
+## Trade-offs and risks
+
+- Page-bounded retrieval gives reviewers a source they can inspect. It can miss evidence split across pages or buried in a complex table. A valid citation confirms where the passage came from. Review the passage before relying on the claim.
+- This version focuses on selectable-text PDFs. OCR, other formats, and library sharing would add parsing and permissions work. Chat is ephemeral to keep the demo focused on the current library and avoid retaining past conversations.
+- Render Free can restart or run out of memory on large PDFs. An earlier local regression run peaked at about 516 MiB. Validate large-file indexing on the hosted instance before relying on the advertised maximum. A single worker and the shared model quota also constrain concurrent reviews.
 
 ## AI setup
 

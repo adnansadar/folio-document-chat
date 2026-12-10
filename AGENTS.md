@@ -6,6 +6,7 @@ Folio is the ViralLens take-home app for chatting with private PDFs. It uses Typ
 
 - Use `npm ci` to install dependencies. Run `npm run local` for a local production build backed by Docker Postgres, or `npm run dev` with a configured Postgres database for development.
 - Run `npm run typecheck` and `npm test` for code changes. Run `npm run build` for changes that affect the frontend or production startup. Exercise upload, chat, and citation navigation with a synthetic PDF when changing that flow.
+- Keep `npm run local` usable from Windows and Unix shells. Exercise the full command when changing its build or startup steps.
 - Keep credentials in the ignored `.env` file or a deployment secret store. Use `.env.example` to document settings. Use synthetic or public test files for checks that send content to a live model.
 
 ## Preserve these behaviors
