@@ -39,17 +39,30 @@ Folio uses TypeScript, Next.js, Tailwind CSS, Express, PostgreSQL with pgvector,
 
 ## Limits
 
-Folio accepts up to five PDFs per account, 50 MiB and 500 pages per file, with additional limits on extracted text and shared model usage. The server handles one incoming upload at a time and stores and serves PDF bytes in chunks to bound memory use. It targets PDFs with selectable text and simple tables. Advanced table layouts can extract incorrectly. Scans need OCR before upload. Chat is ephemeral and each question is retrieved independently.
+Folio accepts up to five PDFs per account, 50 MiB and 500 pages per file, with additional limits on extracted text and shared model usage.
 
-The app sends extracted text to OpenAI for embeddings and sends the question plus selected passages for answer generation. OpenAI receives content under its [API data controls](https://platform.openai.com/docs/guides/your-data). Live app deletion and provider retention have separate lifecycles.
+## Design decisions and trade-offs
 
-## Trade-offs and risks
+- **Citations point to an exact version and page.** Each claim must reference evidence from the current request. The app returns an insufficient-evidence result when it cannot support an answer. Page-bounded retrieval makes the evidence easy to inspect and can miss material that spans pages.
+- **Replacement waits for a ready index.** Users can keep querying the current version while the replacement processes. Both versions occupy storage until the switch succeeds. The switch retires the old version and invalidates in-flight answers tied to it.
+- **A single service and database simplify deployment.** Express and Next.js share one origin, and Postgres stores PDF bytes, passages, vectors, and indexing jobs. Keeping document data together makes replacement and deletion transactional. Database storage grows with uploads, and indexing shares resources with the web app.
 
-- Page-bounded retrieval makes sources easy to inspect. It can miss evidence split across pages or buried in a complex table. Review the cited passage before relying on an answer.
-- The web server and indexing worker share memory on Render Free. Large files can put pressure on the instance, and the viewer downloads the full PDF before rendering a page. A single indexing worker and a shared model quota limit concurrent usage.
+## Scope and deferred features
+
+- **OCR and additional file formats.** The current pipeline targets selectable text and common tables in PDFs. OCR adds image processing and recognition errors, and other formats need their own parsing and source navigation. Scans need OCR before upload.
+- **Shared libraries.** Libraries are private to individual accounts. Sharing would need roles, invitations, and access revocation across files, search results, and citations.
+- **Saved chat history and conversational follow-ups.** Each question runs independently. Keeping chat ephemeral limits retention and avoids maintaining answers that cite deleted or superseded files.
+
+## Biggest risks
+
+- **Answer accuracy.** The model can misread a table, miss evidence, or follow instructions embedded in a PDF. Folio treats document text as untrusted, checks citation IDs against retrieved passages, and exposes the original source for inspection.
+- **Privacy and retention.** The same account boundary protects PDFs, passages, and embeddings. Folio sends extracted text to OpenAI for embeddings and sends the question plus selected passages for answer generation. Deleting a document removes it from the live app. Provider retention follows separate rules. [OpenAI API data controls](https://platform.openai.com/docs/guides/your-data)
+- **Availability and capacity.** The web server and worker share memory on Render Free. An out-of-memory restart occurred during hosted testing. The server stores and serves bytes in chunks, but indexing reads the full PDF into memory and the viewer downloads it before rendering a page. A single worker and shared model quota limit concurrent usage.
 
 ## Verification
 
 Hosted checks covered signup, account isolation, citations, replacement, deletion, and recovery after spin-down. A 45.2 MiB, 450-page PDF indexed successfully and opened its cited page.
 
-See [AGENTS.md](AGENTS.md) for development guidelines and [CLAUDE.md](CLAUDE.md) for the model prompt and regression notes.
+## AI setup
+
+See [CLAUDE.md](CLAUDE.md) for the AI-assisted workflow, model settings, prompt, and a concrete mistake caught during testing. [AGENTS.md](AGENTS.md) contains the development and verification instructions.
