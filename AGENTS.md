@@ -1,6 +1,6 @@
 # Folio repository guide
 
-Folio is the ViralLens take-home app for chatting with private PDFs. It uses TypeScript, a Next.js and Tailwind CSS frontend, an Express API, Postgres with pgvector, and OpenAI. Read [README.md](README.md) for setup, deployment, and product limits.
+Folio is a private PDF workspace with page-level citations. It uses TypeScript, a Next.js and Tailwind CSS frontend, an Express API, Postgres with pgvector, and OpenAI. Read [README.md](README.md) for setup, deployment, and product limits.
 
 ## Work in this repository
 
@@ -8,7 +8,8 @@ Folio is the ViralLens take-home app for chatting with private PDFs. It uses Typ
 - Run `npm run typecheck` and `npm test` for code changes. Run `npm run build` for changes that affect the frontend or production startup. Exercise upload, chat, and citation navigation with a synthetic PDF when changing that flow.
 - Keep `npm run local` usable from Windows and Unix shells. Exercise the full command when changing its build or startup steps.
 - Keep credentials in the ignored `.env` file or a deployment secret store. Use `.env.example` to document settings. Use synthetic or public test files for checks that send content to a live model.
-- After a hosted deployment, verify `/health` and use the public reviewer URL to check signup, upload, a grounded answer, and the actual citation page. Use a separate test account for isolation checks and remove the synthetic files afterwards.
+- Run a simulated model only against a disposable local database. Clear `OPENAI_BASE_URL` when switching back to OpenAI, and re-index any uploads that received simulated embeddings.
+- After a hosted deployment, verify `/health` and check signup, upload, a grounded answer, and the actual citation page in the live app. Use a separate test account for isolation checks and remove the synthetic files afterward.
 
 ## Preserve these behaviors
 
@@ -18,4 +19,4 @@ Folio is the ViralLens take-home app for chatting with private PDFs. It uses Typ
 
 ## Maintain this guidance
 
-When a change affects setup, architecture, behavior, or verification, update the relevant guidance in this file and [CLAUDE.md](CLAUDE.md) as part of the same change. Update the README when the reviewer experience or deployment steps change. Record concrete examples of AI mistakes and the checks that exposed them in `CLAUDE.md`.
+When a change affects setup, architecture, behavior, or verification, update the relevant guidance in this file and [CLAUDE.md](CLAUDE.md) as part of the same change. Update the README when the user experience or deployment steps change. Record model and application regressions with the checks that exposed them in `CLAUDE.md`.

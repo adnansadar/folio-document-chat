@@ -3,11 +3,11 @@ import test from "node:test";
 import { requestedPage } from "../src/server/page-reference";
 
 test("recognizes an ordinal page and a named PDF", () => {
-  assert.deepEqual(requestedPage("summarize the 2nd page of virallens pdf"), {
-    page: 2, filenameHint: "virallens",
+  assert.deepEqual(requestedPage("summarize the 2nd page of handbook pdf"), {
+    page: 2, filenameHint: "handbook",
   });
-  assert.deepEqual(requestedPage("What does page 2 of the ViralLens_Take-Home.pdf say?"), {
-    page: 2, filenameHint: "virallens take home",
+  assert.deepEqual(requestedPage("What does page 2 of the Travel_Expense-Policy.pdf say?"), {
+    page: 2, filenameHint: "travel expense policy",
   });
 });
 
@@ -18,7 +18,7 @@ test("recognizes page numbers without requiring a file name", () => {
 });
 
 test("leaves ordinary questions and output length requests unscoped", () => {
-  assert.equal(requestedPage("What should the demo video include?"), null);
+  assert.equal(requestedPage("What should the expense report include?"), null);
   assert.equal(requestedPage("Write a 2 page summary"), null);
 });
 
